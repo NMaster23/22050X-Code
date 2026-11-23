@@ -2,6 +2,7 @@
 #include "lemlib/api.hpp"
 #include <thread>
 #include <chrono>
+#include <cstdio>
 
 const int MOTOR_LEFT_FRONT_PORT = 20;
 const int MOTOR_LEFT_BACK_PORT = -10;
@@ -155,9 +156,9 @@ void on_center_button() {
 	static bool pressed = false;
 	pressed = !pressed;
 	if (pressed) {
-		pros::lcd::set_text(2, "I was pressed!");
+		pros::lcd::set_text(4, "I was pressed!");
 	} else {
-		pros::lcd::clear_line(2);
+		pros::lcd::clear_line(4);
 	}
 }
 
@@ -169,7 +170,7 @@ void on_center_button() {
  */
 void initialize() {
 	pros::lcd::initialize();
-	pros::lcd::set_text(1, "Hello PROS User!");
+	pros::lcd::set_text(0, "Odometry");
     odom_x.set_position(0);
     odom_y.set_position(0);
     end_effector_rot_sense.set_position(0);
@@ -206,44 +207,109 @@ void competition_initialize() {}
  * will be stopped. Re-enabling the robot will restart the task, not re-start it
  * from where it left off.
  */
-void autonomous() {}
-
-/**
- * Runs the operator control code. This function will be started in its own task
- * with the default priority and stack size whenever the robot is enabled via
- * the Field Management System or the VEX Competition Switch in the operator
- * control mode.
- *
- * If no competition control is connected, this function will run immediately
- * following initialize().
- *
- * If the robot is disabled or communications is lost, the
- * operator control task will be stopped. Re-enabling the robot will restart the
- * task, not resume it from where it left off.
- */
-void opcontrol() {
+void run_autonomous_sequence() {
+    cascade.set_brake_mode_all(MOTOR_BRAKE_HOLD);
+    cascade.set_encoder_units_all(pros::MotorUnits::degrees);
+    cascade.tare_position_all();
     end_effector_rot.set_brake_mode(MOTOR_BRAKE_HOLD);
     end_effector.move_velocity(600);
-	chassis.setPose(0, 0, 0);
-	chassis.moveToPoint(0, -12, 750, {.forwards = false, .maxSpeed = 105});
-	chassis.moveToPoint(0, 2, 750, {.minSpeed = 127});
-	chassis.moveToPoint(0, -12, 750, {.forwards = false, .maxSpeed = 105});
+    chassis.setPose(0, 0, 0);
     pros::Task([]() {
-        end_effector_control(50);
+        while (true) {
+            const auto pose = chassis.getPose();
+            char x_text[32];
+            char y_text[32];
+            char heading_text[32];
+            std::snprintf(x_text, sizeof(x_text), "X: %.2f", pose.x);
+            std::snprintf(y_text, sizeof(y_text), "Y: %.2f", pose.y);
+            std::snprintf(heading_text, sizeof(heading_text), "Heading: %.2f", pose.theta);
+            pros::lcd::set_text(1, x_text);
+            pros::lcd::set_text(2, y_text);
+            pros::lcd::set_text(3, heading_text);
+            pros::delay(500);
+        }
+    });
+    chassis.moveToPoint(0, -12, 750, {.forwards = false, .maxSpeed = 105});
+    chassis.moveToPoint(0, 2, 750);
+    chassis.moveToPoint(0, -12, 750, {.forwards = false, .maxSpeed = 105});
+    pros::Task([]() {
+        end_effector_control(70);
     });
     end_effector_rot.brake();
-	chassis.moveToPoint(0, 2, 750, {.minSpeed = 127});
-	chassis.turnToHeading(85, 450);
-	chassis.moveToPoint(-31.6, -25, 900, {.forwards = false});
-	chassis.waitUntilDone();
+    chassis.moveToPoint(0, 2, 750);
+    chassis.turnToHeading(85, 450);
+    chassis.moveToPoint(-35, -22, 1200, {.forwards = false, .maxSpeed = 89});
+    chassis.waitUntilDone();
     end_effector.move_velocity(-600);
     pros::delay(500);
     pros::Task([]() {
         end_effector_control(90);
     });
-    chassis.moveToPose(0, -15, 90, 1000);
-	chassis.waitUntilDone();
-	chassis.turnToHeading(60, 500);
+    chassis.moveToPose(41, -20, 90, 1000);
+    chassis.waitUntilDone();
+    chassis.turnToHeading(55, 1200);
+    chassis.waitUntilDone();
+    end_effector.move_velocity(600);
+
+    const lemlib::Pose current_pose = chassis.getPose();
+    const float heading_radians = lemlib::degToRad(current_pose.theta);
+    const float reverse_target_x = current_pose.x - 29.8f * std::sin(heading_radians);
+    const float reverse_target_y = current_pose.y - 29.8f * std::cos(heading_radians);
+    chassis.moveToPose(reverse_target_x, reverse_target_y, current_pose.theta, 1200,
+                       {.forwards = false, .lead = 0.3});
+    chassis.waitUntilDone();
+    pros::delay(250);
+    end_effector_control(37);
+    pros::Task cascade_task([]() {
+        constexpr double cascade_move_degrees = 340.0;
+        const double cascade_start_position = cascade.get_position();
+        const double cascade_target_position = cascade_start_position + cascade_move_degrees;
+        cascade.move_relative(cascade_move_degrees, 200);
+        const uint32_t cascade_start_time = pros::millis();
+        while (std::abs(cascade.get_position() - cascade_target_position) > 3.0 &&
+               pros::millis() - cascade_start_time < 1500) {
+            pros::delay(10);
+        }
+        cascade.brake();
+    });
+    pros::Task end_effector_task([]() {
+        end_effector_control(63);
+    });
+
+    chassis.turnToHeading(170, 1200);
+    chassis.waitUntilDone();
+
+    const lemlib::Pose turned_pose = chassis.getPose();
+    const float turned_heading_radians = lemlib::degToRad(turned_pose.theta);
+    const float final_reverse_x = turned_pose.x - 27.0f * std::sin(turned_heading_radians);
+    const float final_reverse_y = turned_pose.y - 27.0f * std::cos(turned_heading_radians);
+    chassis.moveToPoint(final_reverse_x, final_reverse_y, 1250,
+                        {.forwards = false});
+    chassis.waitUntilDone();
+    chassis.cancelMotion();
+    cascade_task.join();
+    end_effector_task.join();
+
+    const auto move_cascade_to = [](double target_degrees) {
+        cascade.move_absolute(target_degrees, 200);
+        const uint32_t move_start_time = pros::millis();
+        while (std::abs(cascade.get_position() - target_degrees) > 3.0 &&
+               pros::millis() - move_start_time < 1500) {
+            pros::delay(10);
+        }
+        cascade.brake();
+    };
+    move_cascade_to(160);
+    end_effector.move_velocity(-600);
+    move_cascade_to(340);
+}
+
+void autonomous() {
+    run_autonomous_sequence();
+}
+
+void opcontrol() {
+    run_autonomous_sequence();
 }
 // x1: 0.0
 // y1: -15
