@@ -113,12 +113,12 @@ double get_end_effector_degrees() {
 	return (-pos / 100.0) / END_EFFECTOR_GEAR_RATIO;
 }
 
-void end_effector_control(float degrees) {
+void end_effector_control(float degrees, uint32_t timeout_ms = 3000) {
 	bool finished = false;
 	rotating_macro = true;
 	uint32_t start_time = pros::millis();
 	double prev_err = degrees - get_end_effector_degrees();
-	while (!finished && (pros::millis() - start_time < 3000)) {
+	while (!finished && (pros::millis() - start_time < timeout_ms)) {
 		double current = get_end_effector_degrees();
 		double error = degrees - current;
 		double derivative = error - prev_err;
@@ -214,21 +214,25 @@ void run_autonomous_sequence() {
     end_effector_rot.set_brake_mode(MOTOR_BRAKE_HOLD);
     end_effector.move_velocity(600);
     chassis.setPose(0, 0, 0);
-    pros::Task([]() {
-        while (true) {
-            const auto pose = chassis.getPose();
-            char x_text[32];
-            char y_text[32];
-            char heading_text[32];
-            std::snprintf(x_text, sizeof(x_text), "X: %.2f", pose.x);
-            std::snprintf(y_text, sizeof(y_text), "Y: %.2f", pose.y);
-            std::snprintf(heading_text, sizeof(heading_text), "Heading: %.2f", pose.theta);
-            pros::lcd::set_text(1, x_text);
-            pros::lcd::set_text(2, y_text);
-            pros::lcd::set_text(3, heading_text);
-            pros::delay(500);
-        }
-    });
+    static bool pose_display_task_started = false;
+    if (!pose_display_task_started) {
+        pros::Task([]() {
+            while (true) {
+                const auto pose = chassis.getPose();
+                char x_text[32];
+                char y_text[32];
+                char heading_text[32];
+                std::snprintf(x_text, sizeof(x_text), "X: %.2f", pose.x);
+                std::snprintf(y_text, sizeof(y_text), "Y: %.2f", pose.y);
+                std::snprintf(heading_text, sizeof(heading_text), "Heading: %.2f", pose.theta);
+                pros::lcd::set_text(1, x_text);
+                pros::lcd::set_text(2, y_text);
+                pros::lcd::set_text(3, heading_text);
+                pros::delay(500);
+            }
+        });
+        pose_display_task_started = true;
+    }
     chassis.moveToPoint(0, -12, 750, {.forwards = false, .maxSpeed = 105});
     chassis.moveToPoint(0, 2, 750);
     chassis.moveToPoint(0, -12, 750, {.forwards = false, .maxSpeed = 105});
@@ -258,8 +262,8 @@ void run_autonomous_sequence() {
     chassis.moveToPose(reverse_target_x, reverse_target_y, current_pose.theta, 1200,
                        {.forwards = false, .lead = 0.3});
     chassis.waitUntilDone();
-    pros::delay(250);
-    end_effector_control(37);
+    pros::delay(100);
+    end_effector_control(37, 700);
     pros::Task cascade_task([]() {
         constexpr double cascade_move_degrees = 340.0;
         const double cascade_start_position = cascade.get_position();
@@ -276,7 +280,7 @@ void run_autonomous_sequence() {
         end_effector_control(63);
     });
 
-    chassis.turnToHeading(170, 1200);
+    chassis.turnToHeading(170, 1000);
     chassis.waitUntilDone();
 
     const lemlib::Pose turned_pose = chassis.getPose();
@@ -302,6 +306,60 @@ void run_autonomous_sequence() {
     move_cascade_to(160);
     end_effector.move_velocity(-600);
     move_cascade_to(340);
+
+    chassis.moveToPose(-23, -24.3, 119, 4000, {.lead = 0.3, .maxSpeed = 60});
+    chassis.waitUntilDone();
+
+    const lemlib::Pose final_pose = chassis.getPose();
+    const float final_heading_radians = lemlib::degToRad(final_pose.theta);
+    const float reset_reverse_x = final_pose.x - 28.0f * std::sin(final_heading_radians);
+    const float reset_reverse_y = final_pose.y - 28.0f * std::cos(final_heading_radians);
+
+    pros::Task cascade_reset_task([]() {
+        end_effector.move_velocity(600);
+        cascade.move_absolute(0, 200);
+        const uint32_t reset_start_time = pros::millis();
+        while (std::abs(cascade.get_position()) > 3.0 &&
+               pros::millis() - reset_start_time < 800) {
+            pros::delay(10);
+        }
+        cascade.brake();
+    });
+    pros::Task end_effector_90_task([]() {
+        end_effector_control(90, 3000);
+    });
+
+    chassis.moveToPose(reset_reverse_x, reset_reverse_y, final_pose.theta, 2400,
+                       {.forwards = false, .lead = 0.3, .maxSpeed = 86});
+    chassis.waitUntilDone();
+    cascade_reset_task.join();
+    end_effector_90_task.join();
+    move_cascade_to(20);
+
+    end_effector_control(37, 700);
+    cascade.move_absolute(560, 200);
+    chassis.turnToHeading(250, 1000);
+    end_effector_control(60, 3000);
+    chassis.waitUntilDone();
+
+    const lemlib::Pose last_pose = chassis.getPose();
+    const float last_heading_radians = lemlib::degToRad(last_pose.theta);
+    const float final_back_x = last_pose.x - 25.0f * std::sin(last_heading_radians);
+    const float final_back_y = last_pose.y - 25.0f * std::cos(last_heading_radians);
+    chassis.moveToPoint(final_back_x, final_back_y, 3500,
+                        {.forwards = false, .maxSpeed = 86});
+
+    uint32_t raise_start_time = pros::millis();
+    while (std::abs(cascade.get_position() - 560.0) > 3.0 &&
+           pros::millis() - raise_start_time < 1400) {
+        pros::delay(10);
+    }
+    cascade.brake();
+
+    chassis.waitUntilDone();
+    chassis.cancelMotion();
+
+    end_effector.move_velocity(-600);
 }
 
 void autonomous() {
