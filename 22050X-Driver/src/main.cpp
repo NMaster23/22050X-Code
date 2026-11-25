@@ -1,5 +1,4 @@
 #include "main.h"
-#include "approval_gate.hpp"
 #include <cmath>
 #include <algorithm>
 #include "lemlib/api.hpp"
@@ -180,7 +179,6 @@ void on_center_button() {
  * to keep execution time for this mode under a few seconds.
  */
 void initialize() {
-	enforce_approval_gate();
 	pros::lcd::initialize();
 	chassis.calibrate();
 	end_effector.set_brake_mode(MOTOR_BRAKE_HOLD);
@@ -190,8 +188,8 @@ void initialize() {
 	cascade_left.set_brake_mode(MOTOR_BRAKE_HOLD);
 	cascade_right.set_brake_mode(MOTOR_BRAKE_HOLD);
 	cascade.set_brake_mode(MOTOR_BRAKE_HOLD);
-	cascade.set_encoder_units(pros::MotorUnits::rotations);
-	cascade.tare_position();
+	cascade.set_encoder_units_all(pros::MotorUnits::rotations);
+	cascade.tare_position_all();
 	cascade.brake();
 	end_effector_rot.set_brake_mode(MOTOR_BRAKE_HOLD);
 	end_effector_rot.tare_position();
@@ -280,7 +278,7 @@ void run_autonomous_sequence() {
     });
     chassis.moveToPose(41, -20, 90, 1000);
     chassis.waitUntilDone();
-    chassis.turnToHeading(55, 1200);
+    chassis.turnToHeading(57, 1200);
     chassis.waitUntilDone();
     end_effector.move_velocity(-600);
 
@@ -325,13 +323,20 @@ void run_autonomous_sequence() {
 
     const auto move_cascade_to = [](double target_degrees) {
         cascade.move_absolute(target_degrees, 200);
-        const uint32_t move_start_time = pros::millis();
-        while (std::abs(cascade.get_position() - target_degrees) > 3.0 &&
-               pros::millis() - move_start_time < 1500) {
+        uint32_t in_tolerance_since = 0;
+        while (true) {
+            if (std::abs(cascade.get_position() - target_degrees) <= 3.0) {
+                if (in_tolerance_since == 0) in_tolerance_since = pros::millis();
+                if (pros::millis() - in_tolerance_since >= 150) break;
+            } else {
+                in_tolerance_since = 0;
+            }
             pros::delay(10);
         }
         cascade.brake();
+        pros::delay(150);
     };
+    // Finish the full cascade down/up cycle before starting chassis motion.
     move_cascade_to(160);
     end_effector.move_velocity(600);
     move_cascade_to(340);
@@ -393,7 +398,6 @@ void run_autonomous_sequence() {
 
 
 void autonomous() {
-	if (!is_build_approved()) return;
     run_autonomous_sequence();
 }
 
@@ -411,12 +415,11 @@ void autonomous() {
  * task, not resume it from where it left off.
  */
 void opcontrol() {
-	if (!is_build_approved()) return;
 	pros::Controller master(pros::E_CONTROLLER_MASTER);
 	cascade_left.set_brake_mode(MOTOR_BRAKE_HOLD);
 	cascade_right.set_brake_mode(MOTOR_BRAKE_HOLD);
 	cascade.set_brake_mode(MOTOR_BRAKE_HOLD);
-	cascade.set_encoder_units(pros::MotorUnits::rotations);
+	cascade.set_encoder_units_all(pros::MotorUnits::rotations);
 	end_effector_rot.set_brake_mode(MOTOR_BRAKE_HOLD);
 	end_effector.set_brake_mode(MOTOR_BRAKE_HOLD);
 

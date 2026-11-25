@@ -251,7 +251,7 @@ void run_autonomous_sequence() {
     });
     chassis.moveToPose(41, -20, 90, 1000);
     chassis.waitUntilDone();
-    chassis.turnToHeading(55, 1200);
+    chassis.turnToHeading(58, 1200);
     chassis.waitUntilDone();
     end_effector.move_velocity(600);
 

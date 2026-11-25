@@ -635,8 +635,8 @@
       }
     },
     "upload_options": {
-      "after": "screen",
-      "slot": 3
+      "description": "Auton Left",
+      "slot": 7
     },
     "use_early_access": false
   }
