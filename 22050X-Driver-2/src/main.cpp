@@ -272,13 +272,12 @@ void run_autonomous_sequence() {
     chassis.setPose(-4.25, -10, 0);
 
     pros::Task([]() {
-        end_effector_control(110, 100);
+        end_effector_control(117, 200);
     });
     chassis.moveToPose(-4.25, -20, 0, 2500, {.forwards = false});
     chassis.waitUntilDone();
     end_effector_control(20, 600);
     end_effector_control(70, 200);
-    pros::delay(100);
     chassis.turnToHeading(128, 1200);
     chassis.waitUntilDone();
 
@@ -302,8 +301,17 @@ void run_autonomous_sequence() {
 
     chassis.moveToPoint(reverse_target_x, reverse_target_y, 1800, {.forwards = false});
     chassis.waitUntilDone();
-    end_effector.move_velocity(600);
     cascade_task.join();
+
+    const double cascade_lower_target = cascade.get_position() - 80.0;
+    cascade.move_relative(-80.0, 200);
+    const uint32_t cascade_lower_start_time = pros::millis();
+    while (std::abs(cascade.get_position() - cascade_lower_target) > 3.0 &&
+           pros::millis() - cascade_lower_start_time < 1000) {
+        pros::delay(10);
+    }
+    cascade.brake();
+    end_effector.move_velocity(600);
 }
 
 
