@@ -280,7 +280,7 @@ void run_autonomous_sequence() {
     chassis.waitUntilDone();
     end_effector_control(20, 900);
     end_effector_control(70, 300);
-    pros::delay(1000);
+    pros::delay(200);
     chassis.turnToHeading(128, 1200);
     chassis.waitUntilDone();
 }
