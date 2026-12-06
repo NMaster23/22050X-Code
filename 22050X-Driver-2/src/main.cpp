@@ -259,6 +259,18 @@ void run_autonomous_sequence() {
     chassis.waitUntilDone();
     chassis.moveToPoint(0, 10, 750);
     chassis.waitUntilDone();
+
+    // Raise the end effector while driving to the next point.
+    pros::Task end_effector_to_37([]() {
+        end_effector_control(37);
+    });
+    chassis.moveToPoint(18, -13, 3000);
+    chassis.waitUntilDone();
+    end_effector_to_37.join();
+
+    // Raise it to the scoring position, then run the roller in reverse.
+    end_effector_control(70);
+    end_effector.move_voltage(12000);
 }
 
 
