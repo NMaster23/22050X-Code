@@ -267,10 +267,9 @@ void run_autonomous_sequence() {
     end_effector_position_task.join();
     end_effector.move_velocity(-600);
 
-    chassis.moveToPose(-4.25, -8, 0, 2250,
-                       {.maxSpeed = 127, .minSpeed = 45, .earlyExitRange = 2});
+    chassis.moveToPose(-4.25, -10, 0, 2250);
     chassis.waitUntilDone();
-    chassis.setPose(-4.25, -8, 0);
+    chassis.setPose(-4.25, -10, 0);
 
     pros::Task([]() {
         end_effector_control(105, 100);
