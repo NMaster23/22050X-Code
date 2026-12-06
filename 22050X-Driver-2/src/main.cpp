@@ -253,11 +253,9 @@ void run_autonomous_sequence() {
     chassis.setPose(0, 0, 0);
     end_effector.move_velocity(-600);
     chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
-    chassis.waitUntilDone();
     chassis.moveToPoint(0, 10, 750);
     chassis.waitUntilDone();
     chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
-    chassis.waitUntilDone();
     chassis.moveToPoint(0, 10, 750);
     chassis.waitUntilDone();
 
@@ -271,16 +269,16 @@ void run_autonomous_sequence() {
     end_effector_position_task.join();
     end_effector.move_velocity(-600);
 
-    chassis.moveToPose(-4.65, -10, 0, 2500);
+    chassis.moveToPose(-5, -10, 0, 2500);
     chassis.waitUntilDone();
-    chassis.setPose(-4.65, -10, 0);
+    chassis.setPose(-5, -10, 0);
 
-    end_effector_control(110, 300);
-    chassis.moveToPose(-4.65, -20, 0, 2500, {.forwards = false});
+    end_effector_control(110, 200);
+    chassis.moveToPose(-5, -20, 0, 2500, {.forwards = false});
     chassis.waitUntilDone();
-    end_effector_control(20, 900);
-    end_effector_control(70, 300);
-    pros::delay(200);
+    end_effector_control(20, 600);
+    end_effector_control(70, 200);
+    pros::delay(100);
     chassis.turnToHeading(128, 1200);
     chassis.waitUntilDone();
 }
