@@ -264,6 +264,9 @@ void run_autonomous_sequence() {
     chassis.moveToPoint(0, 10, 750);
     chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
     chassis.moveToPoint(0, 10, 750);
+    chassis.waitUntilDone();
+    chassis.moveToPose(0, -35, 180, 4000);
+    chassis.waitUntilDone();
 }
 
 
