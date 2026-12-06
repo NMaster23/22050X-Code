@@ -266,7 +266,7 @@ void run_autonomous_sequence() {
     });
     chassis.moveToPoint(23.8, -8, 2200, {.forwards = false});
     pros::delay(1200);
-    end_effector.move_velocity(600);
+    end_effector.move_velocity(-600);
     chassis.waitUntilDone();
     end_effector_position_task.join();
 
