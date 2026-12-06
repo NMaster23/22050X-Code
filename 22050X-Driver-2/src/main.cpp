@@ -201,6 +201,21 @@ void initialize() {
     end_effector_rot_sense.set_position(0);
 	chassis.calibrate();
 	pros::delay(200);
+	pros::Task([]() {
+		while (true) {
+			const auto pose = chassis.getPose();
+			char x_text[32];
+			char y_text[32];
+			char heading_text[32];
+			std::snprintf(x_text, sizeof(x_text), "X: %.2f", pose.x);
+			std::snprintf(y_text, sizeof(y_text), "Y: %.2f", pose.y);
+			std::snprintf(heading_text, sizeof(heading_text), "Heading: %.2f", pose.theta);
+			pros::lcd::set_text(1, x_text);
+			pros::lcd::set_text(2, y_text);
+			pros::lcd::set_text(3, heading_text);
+			pros::delay(500);
+		}
+	});
 }
 
 /**
