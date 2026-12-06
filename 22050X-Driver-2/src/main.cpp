@@ -270,7 +270,7 @@ void run_autonomous_sequence() {
     chassis.waitUntilDone();
     end_effector_position_task.join();
 
-    chassis.moveToPose(0, -10, 0, 2500);
+    chassis.moveToPose(-9, -10, 0, 2500);
     chassis.waitUntilDone();
 }
 
