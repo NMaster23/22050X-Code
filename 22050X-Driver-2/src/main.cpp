@@ -264,14 +264,15 @@ void run_autonomous_sequence() {
     pros::Task end_effector_position_task([]() {
         end_effector_control(70);
     });
-    chassis.moveToPoint(23.8, -8, 2500, {.forwards = false});
+    chassis.moveToPoint(23.8, -8, 2200, {.forwards = false});
     pros::delay(1200);
     end_effector.move_velocity(600);
     chassis.waitUntilDone();
     end_effector_position_task.join();
 
-    chassis.moveToPose(-9, -10, 0, 2500);
+    chassis.moveToPose(-2.5, -10, 0, 2500);
     chassis.waitUntilDone();
+    chassis.setPose(-2.5, -10, 0);
 }
 
 
