@@ -31,8 +31,8 @@ const int END_EFFECTOR_PORT = 14;
 
 const int IMU_PORT = 12;
 
-const int ODOM_X_PORT = 3;
-const int ODOM_Y_PORT = 17;
+const int HORIZONTAL_ODOM_PORT = 3;
+const int VERTICAL_ODOM_PORT = 17;
 
 bool rotating_macro = false;
 
@@ -54,11 +54,14 @@ pros::MotorGroup right_drive({MOTOR_RIGHT_FRONT_PORT, MOTOR_RIGHT_BACK_PORT});
 pros::MotorGroup cascade({MOTOR_CASCADE_LEFT_PORT, MOTOR_CASCADE_RIGHT_PORT});
 pros::Imu imu(IMU_PORT);
 
-pros::Rotation odom_x(ODOM_X_PORT);
-pros::Rotation odom_y(ODOM_Y_PORT);
+pros::Rotation horizontal_odom_sensor(HORIZONTAL_ODOM_PORT);
+pros::Rotation vertical_odom_sensor(VERTICAL_ODOM_PORT);
 
-lemlib::TrackingWheel horizontal_tracking(&odom_x, lemlib::Omniwheel::NEW_2, 0);
-lemlib::TrackingWheel vertical_tracking(&odom_y, lemlib::Omniwheel::NEW_2, 0);
+// Robot-local pods: horizontal measures sideways motion and is at the back;
+// vertical measures forward motion and is on the left. LemLib uses the IMU
+// heading to convert these local deltas into field X/Y coordinates.
+lemlib::TrackingWheel horizontal_tracking(&horizontal_odom_sensor, lemlib::Omniwheel::NEW_2, -5.75);
+lemlib::TrackingWheel vertical_tracking(&vertical_odom_sensor, lemlib::Omniwheel::NEW_2, -2.5);
 
 lemlib::OdomSensors sensors(&vertical_tracking,
 	nullptr,
@@ -196,8 +199,8 @@ void initialize() {
 	end_effector_rot_sense.reset_position();
 	end_effector_rot.move(0);
 	intake.move_voltage(0);
-    odom_x.set_position(0);
-    odom_y.set_position(0);
+    horizontal_odom_sensor.set_position(0);
+    vertical_odom_sensor.set_position(0);
     end_effector_rot_sense.set_position(0);
 	chassis.calibrate();
 	pros::delay(200);
