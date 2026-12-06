@@ -312,6 +312,7 @@ void run_autonomous_sequence() {
     }
     cascade.brake();
     end_effector.move_velocity(600);
+    pros::delay(300);
 
     const double cascade_final_target = cascade.get_position() + 50.0;
     cascade.move_relative(50.0, 200);
