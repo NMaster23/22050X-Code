@@ -300,10 +300,10 @@ void run_autonomous_sequence() {
         cascade.brake();
     });
 
-    chassis.moveToPoint(reverse_target_x, reverse_target_y, 2200, {.forwards = false});
+    chassis.moveToPoint(reverse_target_x, reverse_target_y, 1800, {.forwards = false});
     chassis.waitUntilDone();
-    cascade_task.join();
     end_effector.move_velocity(600);
+    cascade_task.join();
 }
 
 
