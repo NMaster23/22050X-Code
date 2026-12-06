@@ -260,9 +260,9 @@ void run_autonomous_sequence() {
         });
         pose_display_task_started = true;
     }
-    chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
+    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
     chassis.moveToPoint(0, 10, 750);
-    chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
+    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
     pros::Task([]() {
         end_effector_control(70);
     });
