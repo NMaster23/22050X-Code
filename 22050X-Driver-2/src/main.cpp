@@ -251,6 +251,7 @@ void competition_initialize() {
  */
 void run_autonomous_sequence() {
     chassis.setPose(0, 0, 0);
+    end_effector.move_velocity(-600);
     chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
     chassis.waitUntilDone();
     chassis.moveToPoint(0, 10, 750);
@@ -259,6 +260,14 @@ void run_autonomous_sequence() {
     chassis.waitUntilDone();
     chassis.moveToPoint(0, 10, 750);
     chassis.waitUntilDone();
+
+    pros::Task end_effector_position_task([]() {
+        end_effector_control(37);
+    });
+    chassis.moveToPoint(18, -13, 2500);
+    chassis.waitUntilDone();
+    end_effector_position_task.join();
+    end_effector.move_velocity(600);
 }
 
 
