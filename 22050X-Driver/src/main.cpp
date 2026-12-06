@@ -239,6 +239,7 @@ void run_autonomous_sequence() {
     cascade.set_encoder_units_all(pros::MotorUnits::degrees);
     cascade.tare_position_all();
     end_effector_rot.set_brake_mode(MOTOR_BRAKE_HOLD);
+    intake.move_voltage(-12000);
     end_effector.move_velocity(-600);
     chassis.setPose(0, 0, 0);
     static bool pose_display_task_started = false;
