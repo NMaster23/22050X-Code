@@ -274,7 +274,7 @@ void run_autonomous_sequence() {
     pros::Task([]() {
         end_effector_control(117, 200);
     });
-    chassis.moveToPose(-3.3, -20, 0, 2500, {.forwards = false});
+    chassis.moveToPose(-3.3, -17, 0, 2500, {.forwards = false});
     chassis.waitUntilDone();
     end_effector_control(20, 600);
     end_effector_control(70, 200);
