@@ -312,6 +312,15 @@ void run_autonomous_sequence() {
     }
     cascade.brake();
     end_effector.move_velocity(600);
+
+    const double cascade_final_target = cascade.get_position() + 50.0;
+    cascade.move_relative(50.0, 200);
+    const uint32_t cascade_final_start_time = pros::millis();
+    while (std::abs(cascade.get_position() - cascade_final_target) > 3.0 &&
+           pros::millis() - cascade_final_start_time < 1000) {
+        pros::delay(10);
+    }
+    cascade.brake();
 }
 
 
