@@ -284,14 +284,14 @@ void run_autonomous_sequence() {
 
     const lemlib::Pose reverse_start_pose = chassis.getPose();
     const float reverse_heading_radians = lemlib::degToRad(reverse_start_pose.theta);
-    const float reverse_target_x = reverse_start_pose.x - 25.0f * std::sin(reverse_heading_radians);
-    const float reverse_target_y = reverse_start_pose.y - 25.0f * std::cos(reverse_heading_radians);
+    const float reverse_target_x = reverse_start_pose.x - 28.0f * std::sin(reverse_heading_radians);
+    const float reverse_target_y = reverse_start_pose.y - 28.0f * std::cos(reverse_heading_radians);
 
     cascade.set_encoder_units_all(pros::MotorUnits::degrees);
     pros::Task cascade_task([]() {
         const double cascade_start_position = cascade.get_position();
-        const double cascade_target_position = cascade_start_position + 400.0;
-        cascade.move_relative(400.0, 200);
+        const double cascade_target_position = cascade_start_position + 500.0;
+        cascade.move_relative(500.0, 200);
         const uint32_t cascade_start_time = pros::millis();
         while (std::abs(cascade.get_position() - cascade_target_position) > 3.0 &&
                pros::millis() - cascade_start_time < 2000) {
@@ -300,9 +300,10 @@ void run_autonomous_sequence() {
         cascade.brake();
     });
 
-    chassis.moveToPoint(reverse_target_x, reverse_target_y, 1800, {.forwards = false});
+    chassis.moveToPoint(reverse_target_x, reverse_target_y, 2200, {.forwards = false});
     chassis.waitUntilDone();
     cascade_task.join();
+    end_effector.move_velocity(600);
 }
 
 
