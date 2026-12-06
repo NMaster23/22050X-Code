@@ -267,14 +267,14 @@ void run_autonomous_sequence() {
     end_effector_position_task.join();
     end_effector.move_velocity(-600);
 
-    chassis.moveToPose(-4.25, -8, 0, 2250);
+    chassis.moveToPose(-3.75, -8, 0, 2250);
     chassis.waitUntilDone();
-    chassis.setPose(-4.25, -8, 0);
+    chassis.setPose(-3.75, -8, 0);
 
     pros::Task([]() {
         end_effector_control(117, 200);
     });
-    chassis.moveToPose(-4.25, -20, 0, 2500, {.forwards = false});
+    chassis.moveToPose(-3.75, -20, 0, 2500, {.forwards = false});
     chassis.waitUntilDone();
     end_effector_control(20, 600);
     end_effector_control(70, 200);
