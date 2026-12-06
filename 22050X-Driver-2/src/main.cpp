@@ -303,8 +303,8 @@ void run_autonomous_sequence() {
     chassis.waitUntilDone();
     cascade_task.join();
 
-    const double cascade_lower_target = cascade.get_position() - 80.0;
-    cascade.move_relative(-80.0, 200);
+    const double cascade_lower_target = cascade.get_position() - 60.0;
+    cascade.move_relative(-60.0, 200);
     const uint32_t cascade_lower_start_time = pros::millis();
     while (std::abs(cascade.get_position() - cascade_lower_target) > 3.0 &&
            pros::millis() - cascade_lower_start_time < 1000) {
