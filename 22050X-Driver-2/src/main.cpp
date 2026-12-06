@@ -265,11 +265,12 @@ void run_autonomous_sequence() {
         end_effector_control(70);
     });
     chassis.moveToPoint(23.8, -8, 2500, {.forwards = false});
+    pros::delay(1200);
+    end_effector.move_velocity(600);
     chassis.waitUntilDone();
     end_effector_position_task.join();
-    end_effector.move_velocity(600);
 
-    chassis.moveToPose(24, -2, 0, 2500);
+    chassis.moveToPose(0, -10, 0, 2500);
     chassis.waitUntilDone();
 }
 
