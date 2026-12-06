@@ -235,11 +235,11 @@ void competition_initialize() {
  * from where it left off.
  */
 void run_autonomous_sequence() {
+    intake.move_voltage(-12000);
     cascade.set_brake_mode_all(MOTOR_BRAKE_HOLD);
     cascade.set_encoder_units_all(pros::MotorUnits::degrees);
     cascade.tare_position_all();
     end_effector_rot.set_brake_mode(MOTOR_BRAKE_HOLD);
-    intake.move_voltage(-12000);
     end_effector.move_velocity(-600);
     chassis.setPose(0, 0, 0);
     static bool pose_display_task_started = false;
@@ -267,7 +267,7 @@ void run_autonomous_sequence() {
     chassis.moveToPoint(0, 10, 750);
     chassis.waitUntilDone();
     chassis.moveToPose(3, -35, 180, 4000,
-                       {.maxSpeed = 127, .minSpeed = 127, .earlyExitRange = 1});
+                       {.maxSpeed = 127, .minSpeed = 102, .earlyExitRange = 1});
     chassis.waitUntilDone();
 }
 
