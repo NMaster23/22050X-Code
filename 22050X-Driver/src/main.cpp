@@ -260,9 +260,9 @@ void run_autonomous_sequence() {
         });
         pose_display_task_started = true;
     }
-    chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
+    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
     chassis.moveToPoint(0, 10, 750);
-    chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
+    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
     pros::Task([]() {
         end_effector_control(70);
     });
@@ -284,8 +284,8 @@ void run_autonomous_sequence() {
 
     const lemlib::Pose current_pose = chassis.getPose();
     const float heading_radians = lemlib::degToRad(current_pose.theta);
-    const float reverse_target_x = current_pose.x - 29.8f * std::sin(heading_radians);
-    const float reverse_target_y = current_pose.y - 29.8f * std::cos(heading_radians);
+    const float reverse_target_x = current_pose.x - 28.3f * std::sin(heading_radians);
+    const float reverse_target_y = current_pose.y - 28.3f * std::cos(heading_radians);
     chassis.moveToPose(reverse_target_x, reverse_target_y, current_pose.theta, 1200,
                        {.forwards = false, .lead = 0.3});
     chassis.waitUntilDone();

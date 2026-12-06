@@ -251,14 +251,78 @@ void competition_initialize() {
  */
 void run_autonomous_sequence() {
     chassis.setPose(0, 0, 0);
-    chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
-    chassis.waitUntilDone();
+    end_effector.move_velocity(-600);
+    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
     chassis.moveToPoint(0, 10, 750);
-    chassis.waitUntilDone();
-    chassis.moveToPoint(0, -5.5, 750, {.forwards = false, .maxSpeed = 105});
-    chassis.waitUntilDone();
+    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
     chassis.moveToPoint(0, 10, 750);
+
+    pros::Task end_effector_position_task([]() {
+        end_effector_control(70, 300);
+    });
+    chassis.moveToPoint(23.8, -8, 2200, {.forwards = false});
+    pros::delay(1200);
+    end_effector.move_velocity(600);
     chassis.waitUntilDone();
+
+    end_effector_position_task.join();
+    end_effector.move_velocity(-600);
+
+    chassis.moveToPose(-3.5, -8, 0, 2250);
+    chassis.waitUntilDone();
+    chassis.setPose(-3.5, -8, 0);
+
+    pros::Task([]() {
+        end_effector_control(117, 200);
+    });
+    chassis.moveToPose(-3.5, -17, 0, 2500, {.forwards = false});
+    chassis.waitUntilDone();
+    end_effector_control(20, 600);
+    end_effector_control(70, 200);
+    chassis.turnToHeading(128, 1200);
+    chassis.waitUntilDone();
+
+    const lemlib::Pose reverse_start_pose = chassis.getPose();
+    const float reverse_heading_radians = lemlib::degToRad(reverse_start_pose.theta);
+    const float reverse_target_x = reverse_start_pose.x - 28.0f * std::sin(reverse_heading_radians);
+    const float reverse_target_y = reverse_start_pose.y - 28.0f * std::cos(reverse_heading_radians);
+
+    cascade.set_encoder_units_all(pros::MotorUnits::degrees);
+    pros::Task cascade_task([]() {
+        const double cascade_start_position = cascade.get_position();
+        const double cascade_target_position = cascade_start_position + 500.0;
+        cascade.move_relative(500.0, 200);
+        const uint32_t cascade_start_time = pros::millis();
+        while (std::abs(cascade.get_position() - cascade_target_position) > 3.0 &&
+               pros::millis() - cascade_start_time < 2000) {
+            pros::delay(10);
+        }
+        cascade.brake();
+    });
+
+    chassis.moveToPoint(reverse_target_x, reverse_target_y, 1800, {.forwards = false});
+    chassis.waitUntilDone();
+    cascade_task.join();
+
+    const double cascade_lower_target = cascade.get_position() - 100.0;
+    cascade.move_relative(-100.0, 200);
+    const uint32_t cascade_lower_start_time = pros::millis();
+    while (std::abs(cascade.get_position() - cascade_lower_target) > 3.0 &&
+           pros::millis() - cascade_lower_start_time < 1000) {
+        pros::delay(10);
+    }
+    cascade.brake();
+    end_effector.move_velocity(600);
+    pros::delay(300);
+
+    const double cascade_final_target = cascade.get_position() + 50.0;
+    cascade.move_relative(50.0, 200);
+    const uint32_t cascade_final_start_time = pros::millis();
+    while (std::abs(cascade.get_position() - cascade_final_target) > 3.0 &&
+           pros::millis() - cascade_final_start_time < 1000) {
+        pros::delay(10);
+    }
+    cascade.brake();
 
     // Raise the end effector while driving to the next point.
     pros::Task end_effector_to_37([]() {
