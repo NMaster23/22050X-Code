@@ -261,16 +261,63 @@ void run_autonomous_sequence() {
         });
         pose_display_task_started = true;
     }
-    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
-    chassis.moveToPoint(0, 10, 750);
-    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
-    chassis.moveToPoint(0, 10, 750);
-    chassis.waitUntilDone();
-	chassis.turnToHeading(180, 500);
+    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 127});
+	chassis.moveToPoint(0, 10, 750, {.maxSpeed = 127});
+	chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 127});
+	chassis.moveToPoint(0, 10, 750, {.maxSpeed = 127});
 	chassis.waitUntilDone();
-    chassis.moveToPoint(10, -35, 750, {.forwards = false, .maxSpeed = 105});
     chassis.waitUntilDone();
-}
+	chassis.turnToHeading(178, 500);
+	chassis.waitUntilDone();
+    chassis.moveToPoint(-8, -36, 750, {.forwards = true, .maxSpeed = 120});
+	chassis.waitUntilDone();
+	pros::delay(600);
+	chassis.turnToHeading(140, 500);
+	chassis.moveToPoint(21, -12, 750, {.forwards = false, .maxSpeed = 100});
+	pros::delay(800);
+	intake.move_voltage(0);
+	pros::delay(100);
+	pros::Task end_effector_task([]() {
+    	end_effector_control(62);
+	});
+	pros::Task cascade_task([]() {
+    	const double target = cascade.get_position() + 475.0;
+    	cascade.move_relative(475.0, 200);
+    	const uint32_t start = pros::millis();
+    	while (std::abs(cascade.get_position() - target) > 3.0 &&
+           	pros::millis() - start < 750) {
+        	pros::delay(10);
+    	}
+    	cascade.brake();
+	});
+	chassis.moveToPoint(35, -3, 1200, {.forwards = false, .maxSpeed = 100});
+	pros::delay(900);
+	end_effector.move_velocity(600); 
+	pros::delay(100);
+	intake.move_voltage(-12000);
+	end_effector_control(110, 200);
+	chassis.turnToHeading(120, 200);
+	chassis.waitUntilDone();
+	pros::delay(1200);
+	end_effector.move_velocity(-600); 
+	end_effector_control(2);
+	cascade.move_absolute(0, 200);
+	const uint32_t start = pros::millis();
+	while (std::abs(cascade.get_position()) > 3.0 &&
+       	pros::millis() - start < 1500) {
+    	pros::delay(10);
+	}
+	cascade.brake();
+	// chassis.moveToPoint(-15, -5, 1200, {.forwards = false, .maxSpeed = 100});
+
+	end_effector_task.join();
+	cascade_task.join();
+
+
+
+
+	}
+	
 
 
 void autonomous() {
