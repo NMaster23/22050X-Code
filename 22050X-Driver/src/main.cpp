@@ -180,7 +180,6 @@ void on_center_button() {
  */
 void initialize() {
 	pros::lcd::initialize();
-	chassis.calibrate();
 	end_effector.set_brake_mode(MOTOR_BRAKE_HOLD);
 	end_effector.move(0);
 	left_drive.move(0);
@@ -199,7 +198,6 @@ void initialize() {
     odom_x.set_position(0);
     odom_y.set_position(0);
     end_effector_rot_sense.set_position(0);
-	chassis.calibrate();
 	pros::delay(200);
 }
 
@@ -274,15 +272,15 @@ void run_autonomous_sequence() {
 	pros::delay(600);
 	chassis.turnToHeading(140, 500);
 	chassis.moveToPoint(21, -12, 750, {.forwards = false, .maxSpeed = 100});
-	pros::delay(800);
+	pros::delay(720);
 	intake.move_voltage(0);
 	pros::delay(100);
 	pros::Task end_effector_task([]() {
-    	end_effector_control(62);
+    	end_effector_control(66);
 	});
 	pros::Task cascade_task([]() {
-    	const double target = cascade.get_position() + 475.0;
-    	cascade.move_relative(475.0, 200);
+    	const double target = cascade.get_position() + 458.0;
+    	cascade.move_relative(458.0, 200);
     	const uint32_t start = pros::millis();
     	while (std::abs(cascade.get_position() - target) > 3.0 &&
            	pros::millis() - start < 750) {
@@ -291,25 +289,45 @@ void run_autonomous_sequence() {
     	cascade.brake();
 	});
 	chassis.moveToPoint(35, -3, 1200, {.forwards = false, .maxSpeed = 100});
-	pros::delay(900);
+	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+	pros::delay(1200);
 	end_effector.move_velocity(600); 
-	pros::delay(100);
+	pros::delay(300);
 	intake.move_voltage(-12000);
 	end_effector_control(110, 200);
 	chassis.turnToHeading(120, 200);
 	chassis.waitUntilDone();
-	pros::delay(1200);
+	// pros::delay(1200);
 	end_effector.move_velocity(-600); 
-	end_effector_control(2);
-	cascade.move_absolute(0, 200);
+	chassis.turnToHeading(60, 500);
+	chassis.moveToPoint(-17.5, -30.5, 1000,{.forwards = false, .maxSpeed = 100});
+	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+	cascade.move_absolute(-20, 200);
 	const uint32_t start = pros::millis();
-	while (std::abs(cascade.get_position()) > 3.0 &&
-       	pros::millis() - start < 1500) {
+	while (std::abs(cascade.get_position() - (-20.0)) > 3.0 &&
+       	pros::millis() - start < 480) {
     	pros::delay(10);
 	}
 	cascade.brake();
-	// chassis.moveToPoint(-15, -5, 1200, {.forwards = false, .maxSpeed = 100});
-
+	end_effector_control(100, 500);
+	end_effector_control(30, 660);
+    end_effector_control(66, 650);
+	chassis.turnToHeading(235, 850);
+	// chassis.moveToPoint(-15, s-5, 1200, {.forwards = false, .maxSpeed = 100});
+	chassis.moveToPoint(38, -2, 1200, {.forwards = false, .maxSpeed = 100});
+	pros::Task cascadees([]() {
+    	const double target = cascade.get_position() + 785.0;
+    	cascade.move_relative(785.0, 200);
+    	const uint32_t start = pros::millis();
+    	while (std::abs(cascade.get_position() - target) > 3.0 &&
+           	pros::millis() - start < 900) {
+        	pros::delay(10);
+    	}
+    	cascade.brake();
+	});
+	pros::delay(1500);
+	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+	end_effector.move_velocity(600); 
 	end_effector_task.join();
 	cascade_task.join();
 
@@ -321,6 +339,18 @@ void run_autonomous_sequence() {
 
 
 void autonomous() {
+    pros::Task imu_calibration_task([]() {
+        chassis.calibrate();
+    });
+
+    pros::lcd::set_text(0, "3");
+    pros::delay(1000);
+    pros::lcd::set_text(0, "2");
+    pros::delay(1000);
+    pros::lcd::set_text(0, "1");
+    pros::delay(1000);
+
+    imu_calibration_task.join();
     run_autonomous_sequence();
 }
 
