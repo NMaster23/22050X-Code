@@ -312,14 +312,14 @@ void run_autonomous_sequence() {
 	}
 	cascade.brake();
 	end_effector_control(100, 500);
-	end_effector_control(30, 660);
+	end_effector_control(30, 680);
     end_effector_control(66, 650);
 	chassis.turnToHeading(235, 850);
 	// chassis.moveToPoint(-15, s-5, 1200, {.forwards = false, .maxSpeed = 100});
 	chassis.moveToPoint(38, -2, 1200, {.forwards = false, .maxSpeed = 100});
 	pros::Task cascadees([]() {
-    	const double target = cascade.get_position() + 785.0;
-    	cascade.move_relative(785.0, 200);
+    	const double target = cascade.get_position() + 855.0;
+    	cascade.move_relative(855.0, 200);
     	const uint32_t start = pros::millis();
     	while (std::abs(cascade.get_position() - target) > 3.0 &&
            	pros::millis() - start < 900) {
