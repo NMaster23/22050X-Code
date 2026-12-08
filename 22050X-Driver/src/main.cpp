@@ -318,8 +318,8 @@ void run_autonomous_sequence() {
 	// chassis.moveToPoint(-15, s-5, 1200, {.forwards = false, .maxSpeed = 100});
 	chassis.moveToPoint(38, -2, 1200, {.forwards = false, .maxSpeed = 100});
 	pros::Task cascadees([]() {
-    	const double target = cascade.get_position() + 855.0;
-    	cascade.move_relative(855.0, 200);
+    	const double target = cascade.get_position() + 815.0;
+    	cascade.move_relative(815.0, 200);
     	const uint32_t start = pros::millis();
     	while (std::abs(cascade.get_position() - target) > 3.0 &&
            	pros::millis() - start < 900) {
