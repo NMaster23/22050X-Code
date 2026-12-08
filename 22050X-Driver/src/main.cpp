@@ -180,6 +180,7 @@ void on_center_button() {
  */
 void initialize() {
 	pros::lcd::initialize();
+	chassis.calibrate();
 	end_effector.set_brake_mode(MOTOR_BRAKE_HOLD);
 	end_effector.move(0);
 	left_drive.move(0);
@@ -198,6 +199,7 @@ void initialize() {
     odom_x.set_position(0);
     odom_y.set_position(0);
     end_effector_rot_sense.set_position(0);
+	chassis.calibrate();
 	pros::delay(200);
 }
 
@@ -339,18 +341,6 @@ void run_autonomous_sequence() {
 
 
 void autonomous() {
-    pros::Task imu_calibration_task([]() {
-        chassis.calibrate();
-    });
-
-    pros::lcd::set_text(0, "3");
-    pros::delay(1000);
-    pros::lcd::set_text(0, "2");
-    pros::delay(1000);
-    pros::lcd::set_text(0, "1");
-    pros::delay(1000);
-
-    imu_calibration_task.join();
     run_autonomous_sequence();
 }
 
