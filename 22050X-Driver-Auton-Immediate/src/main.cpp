@@ -307,7 +307,7 @@ void run_autonomous_sequence() {
 	// pros::delay(1200);
 	end_effector.move_velocity(-600); 
 	chassis.turnToHeading(60, 500);
-	chassis.moveToPoint(-19.05, -31.25, 1000,{.forwards = false, .maxSpeed = 100});
+	chassis.moveToPoint(-17.69, -30.55, 1000,{.forwards = false, .maxSpeed = 100});
 	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
 	auto move_cascade_to = [](double target) {
 		cascade.move_absolute(target, 200);
