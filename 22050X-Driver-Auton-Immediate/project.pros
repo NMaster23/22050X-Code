@@ -635,8 +635,8 @@
       }
     },
     "upload_options": {
-      "description": "Drive",
-      "slot": 1
+      "description": "Immediate autonomous run",
+      "slot": 3
     },
     "use_early_access": false
   }
