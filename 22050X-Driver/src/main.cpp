@@ -235,6 +235,7 @@ void competition_initialize() {
  * from where it left off.
  */
 void run_autonomous_sequence() {
+    intake.move_voltage(-12000);
     cascade.set_brake_mode_all(MOTOR_BRAKE_HOLD);
     cascade.set_encoder_units_all(pros::MotorUnits::degrees);
     cascade.tare_position_all();
@@ -260,87 +261,83 @@ void run_autonomous_sequence() {
         });
         pose_display_task_started = true;
     }
-    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
-    chassis.moveToPoint(0, 10, 750);
-    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 105});
-    pros::Task([]() {
-        end_effector_control(70);
-    });
-    end_effector_rot.brake();
-    chassis.moveToPoint(0, 10, 750);
-    chassis.turnToHeading(85, 450);
-    chassis.moveToPoint(-35, -22, 1200, {.forwards = false, .maxSpeed = 89});
+    chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 127});
+	chassis.moveToPoint(0, 10, 750, {.maxSpeed = 127});
+	chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 127});
+	chassis.moveToPoint(0, 10, 750, {.maxSpeed = 127});
+	chassis.waitUntilDone();
     chassis.waitUntilDone();
-    end_effector.move_velocity(600);
-    pros::delay(500);
-    pros::Task([]() {
-        end_effector_control(90);
-    });
-    chassis.moveToPose(41, -20, 90, 1000);
-    chassis.waitUntilDone();
-    chassis.turnToHeading(60, 1200);
-    chassis.waitUntilDone();
-    end_effector.move_velocity(-600);
+	chassis.turnToHeading(178, 500);
+	chassis.waitUntilDone();
+    chassis.moveToPoint(-8, -36, 750, {.forwards = true, .maxSpeed = 120});
+	chassis.waitUntilDone();
+	pros::delay(600);
+	chassis.turnToHeading(140, 500);
+	chassis.moveToPoint(21, -12, 750, {.forwards = false, .maxSpeed = 100});
+	pros::delay(720);
+	intake.move_voltage(0);
+	pros::delay(100);
+	pros::Task end_effector_task([]() {
+    	end_effector_control(66);
+	});
+	pros::Task cascade_task([]() {
+    	const double target = cascade.get_position() + 475.0;
+    	cascade.move_relative(475.0, 200);
+    	const uint32_t start = pros::millis();
+    	while (std::abs(cascade.get_position() - target) > 3.0 &&
+           	pros::millis() - start < 750) {
+        	pros::delay(10);
+    	}
+    	cascade.brake();
+	});
+	chassis.moveToPoint(35, -3, 1200, {.forwards = false, .maxSpeed = 100});
+	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+	pros::delay(1200);
+	end_effector.move_velocity(600); 
+	pros::delay(300);
+	intake.move_voltage(-12000);
+	end_effector_control(110, 200);
+	chassis.turnToHeading(120, 200);
+	chassis.waitUntilDone();
+	// pros::delay(1200);
+	end_effector.move_velocity(-600); 
+	chassis.turnToHeading(60, 500);
+	chassis.moveToPoint(-17.6, -29, 1000,{.forwards = false, .maxSpeed = 100});
+	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+	cascade.move_absolute(-20, 200);
+	const uint32_t start = pros::millis();
+	while (std::abs(cascade.get_position() - (-20.0)) > 3.0 &&
+       	pros::millis() - start < 480) {
+    	pros::delay(10);
+	}
+	cascade.brake();
+	end_effector_control(100, 500);
+	end_effector_control(30, 680);
+    end_effector_control(67, 650);
+	chassis.turnToHeading(235, 850);
+	// chassis.moveToPoint(-15, s-5, 1200, {.forwards = false, .maxSpeed = 100});
+	chassis.moveToPoint(45, 6, 2800, {.forwards = false, .maxSpeed = 60});
+	pros::Task cascadees([]() {
+    	const double target = cascade.get_position() + 960.0;
+    	cascade.move_relative(960.0, 200);
+    	const uint32_t start = pros::millis();
+    	while (std::abs(cascade.get_position() - target) > 3.0 &&
+           	pros::millis() - start < 900) {
+        	pros::delay(10);
+    	}
+    	cascade.brake();
+	});
+	pros::delay(1580);
+	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
+	end_effector.move_velocity(600); 
+	end_effector_task.join();
+	cascade_task.join();
 
-    const lemlib::Pose current_pose = chassis.getPose();
-    const float heading_radians = lemlib::degToRad(current_pose.theta);
-    const float reverse_target_x = current_pose.x - 28.3f * std::sin(heading_radians);
-    const float reverse_target_y = current_pose.y - 28.3f * std::cos(heading_radians);
-    chassis.moveToPose(reverse_target_x, reverse_target_y, current_pose.theta, 1200,
-                       {.forwards = false, .lead = 0.3});
-    chassis.waitUntilDone();
-    pros::delay(100);
-    end_effector_control(37, 700);
-    pros::Task cascade_task([]() {
-        constexpr double cascade_move_degrees = 374.0;
-        const double cascade_start_position = cascade.get_position();
-        const double cascade_target_position = cascade_start_position + cascade_move_degrees;
-        cascade.move_relative(cascade_move_degrees, 200);
-        const uint32_t cascade_start_time = pros::millis();
-        while (std::abs(cascade.get_position() - cascade_target_position) > 3.0 &&
-               pros::millis() - cascade_start_time < 1500) {
-            pros::delay(10);
-        }
-        cascade.brake();
-    });
-    pros::Task end_effector_task([]() {
-        end_effector_control(63);
-    });
 
-    chassis.turnToHeading(170, 1000);
-    chassis.waitUntilDone();
 
-    const lemlib::Pose turned_pose = chassis.getPose();
-    const float turned_heading_radians = lemlib::degToRad(turned_pose.theta);
-    const float final_reverse_x = turned_pose.x - 27.0f * std::sin(turned_heading_radians);
-    const float final_reverse_y = turned_pose.y - 27.0f * std::cos(turned_heading_radians);
-    chassis.moveToPoint(final_reverse_x, final_reverse_y, 1250,
-                        {.forwards = false});
-    chassis.waitUntilDone();
-    chassis.cancelMotion();
-    cascade_task.join();
-    end_effector_task.join();
 
-    const auto move_cascade_to = [](double target_degrees) {
-        cascade.move_absolute(target_degrees, 200);
-        uint32_t in_tolerance_since = 0;
-        while (true) {
-            if (std::abs(cascade.get_position() - target_degrees) <= 3.0) {
-                if (in_tolerance_since == 0) in_tolerance_since = pros::millis();
-                if (pros::millis() - in_tolerance_since >= 150) break;
-            } else {
-                in_tolerance_since = 0;
-            }
-            pros::delay(10);
-        }
-        cascade.brake();
-        pros::delay(150);
-    };
-    // Finish the full cascade down/up cycle before starting chassis motion.
-    move_cascade_to(160);
-    end_effector.move_velocity(600);
-    move_cascade_to(340);
-}
+	}
+	
 
 
 void autonomous() {
