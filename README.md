@@ -16,6 +16,7 @@ one is a Rust experiment built on [vexide](https://vexide.dev/).
 | `22050X-Driver-Auton-Immediate` | 3 | C++ / PROS + LemLib | Runs the autonomous routine immediately on startup |
 | `22050X-Driver-Auton-Immediate-4` | 4 | C++ / PROS + LemLib | Second immediate-run variant |
 | `22050X-Autonomous` | 7 | C++ / PROS + LemLib | Autonomous development + on-screen pose readout |
+| `22050X-Autonomous-2` | — | C++ / PROS + LemLib | Autonomous rewrite using `field_map.hpp` + `robot_fsm.hpp` |
 | `Odom` | 3* | C++ / PROS + LemLib | Odometry / port verification tool |
 | `Tune` | 3* | C++ / PROS + LemLib | LemLib PID tuning sandbox |
 | `Test-Robot` | — | C++ / PROS + LemLib | Separate 6-motor test robot (driver control) |
