@@ -1,3 +1,5 @@
 *.lock
 *lead_secret.hpp
 PID-Tuner/
+# macOS
+.DS_Store
