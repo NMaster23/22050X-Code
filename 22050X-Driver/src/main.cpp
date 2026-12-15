@@ -264,25 +264,25 @@ void run_autonomous_sequence() {
     chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 127});
 	chassis.moveToPoint(0, 10, 750, {.maxSpeed = 127});
 	chassis.moveToPoint(0, -3.0, 750, {.forwards = false, .maxSpeed = 127});
-	chassis.moveToPoint(0, 10, 750, {.maxSpeed = 127});
+	chassis.moveToPoint(0, 14, 750, {.maxSpeed = 127});
 	chassis.waitUntilDone();
     chassis.waitUntilDone();
 	chassis.turnToHeading(178, 500);
 	chassis.waitUntilDone();
-    chassis.moveToPoint(-8, -36, 750, {.forwards = true, .maxSpeed = 120});
+    chassis.moveToPoint(-8, -38, 750, {.forwards = true, .maxSpeed = 120});
 	chassis.waitUntilDone();
 	pros::delay(600);
 	chassis.turnToHeading(140, 500);
 	chassis.moveToPoint(21, -12, 750, {.forwards = false, .maxSpeed = 100});
-	pros::delay(800);
+	pros::delay(820);
 	intake.move_voltage(0);
 	pros::delay(100);
 	pros::Task end_effector_task([]() {
-    	end_effector_control(63.7);
+    	end_effector_control(63.2);
 	});
 	pros::Task cascade_task([]() {
-    	const double target = cascade.get_position() + 458.0;
-    	cascade.move_relative(458.0, 200);
+    	const double target = cascade.get_position() + 451.0;
+    	cascade.move_relative(451.0, 200);
     	const uint32_t start = pros::millis();
     	while (std::abs(cascade.get_position() - target) > 3.0 &&
            	pros::millis() - start < 750) {
@@ -297,13 +297,13 @@ void run_autonomous_sequence() {
 	pros::delay(300);
 	intake.move_voltage(-12000);
 	end_effector_control(110, 200);
-	chassis.turnToHeading(120, 200);
+	chassis.turnToHeading(115  , 200);
 	chassis.waitUntilDone();
 	// pros::delay(1200);
 	end_effector.move_velocity(-600); 
 	chassis.moveToPose(13, -30, 60, 1300);
 	chassis.waitUntilDone();
-	chassis.moveToPoint(-15.38, -36.73, 1690,{.forwards = false, .maxSpeed = 70});
+	chassis.moveToPoint(-15.38, -38.8, 1690,{.forwards = false, .maxSpeed = 70});
 	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
 	auto move_cascade_to = [](double target) {
 		cascade.move_absolute(target, 200);
@@ -323,17 +323,15 @@ void run_autonomous_sequence() {
 	chassis.turnToHeading(235, 850);
 	// chassis.moveToPoint(-15, s-5, 1200, {.forwards = false, .maxSpeed = 100});
 	chassis.moveToPoint(47, 4, 2950, {.forwards = false, .maxSpeed = 80});
-	pros::Task cascadees([]() {
-    	const double target = cascade.get_position() + 708.0;
-    	cascade.move_relative(708.0, 200);
-    	const uint32_t start = pros::millis();
-    	while (std::abs(cascade.get_position() - target) > 3.0 &&
-           	pros::millis() - start < 2500) {
-        	pros::delay(10);
-    	}
-    	cascade.brake();
-	});
-	cascadees.join();
+	cascade.set_encoder_units_all(pros::MotorUnits::degrees);
+	const double cascade_target = cascade.get_position() + 730.0;
+	cascade.move_absolute(cascade_target, 200);
+	const uint32_t cascade_start = pros::millis();
+	while (std::abs(cascade.get_position() - cascade_target) > 3.0 &&
+       	pros::millis() - cascade_start < 2500) {
+    	pros::delay(10);
+	}
+	cascade.brake();
 	chassis.setBrakeMode(pros::E_MOTOR_BRAKE_BRAKE);
 	pros::delay(870);
 	end_effector.move_velocity(600); 
