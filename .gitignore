@@ -3,3 +3,6 @@
 PID-Tuner/
 # macOS
 .DS_Store
+*.ld
+*.a
+*.mk

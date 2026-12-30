@@ -1,4 +1,53 @@
 #include "main.h"
+#include "lemlib/api.hpp"
+
+#define FRONT_LEFT_DRIVETRAIN_MOTOR_NUM 20
+#define MIDDLE_LEFT_DRIVETRAIN_MOTOR_NUM 18
+#define BACK_LEFT_DRIVETRAIN_MOTOR_NUM 19
+
+#define FRONT_RIGHT_DRIVETRAIN_MOTOR_NUM 11
+#define MIDDLE_RIGHT_DRIVETRAIN_MOTOR_NUM 13
+#define BACK_RIGHT_DRIVETRAIN_MOTOR_NUM 12
+
+#define CASCADE_LEFT_MOTOR_NUM 17
+#define CASCADE_RIGHT_MOTOR_NUM 15
+
+#define CLAW_MOTOR_NUM 3
+#define TOGGLE_MOTOR_NUM 1
+
+#define IMU_NUM
+
+#define ODOM_X_NUM
+#define ODOM_Y_NUM
+
+/*
+	pros::Motor front_left_drive(FRONT_LEFT_DRIVETRAIN_MOTOR_NUM);
+	pros::Motor middle_left_drive(MIDDLE_LEFT_DRIVETRAIN_MOTOR_NUM);
+	pros::Motor back_left_drive(BACK_LEFT_DRIVETRAIN_MOTOR_NUM);
+*/
+	pros::MotorGroup left_drive({FRONT_LEFT_DRIVETRAIN_MOTOR_NUM, MIDDLE_LEFT_DRIVETRAIN_MOTOR_NUM, BACK_LEFT_DRIVETRAIN_MOTOR_NUM});
+/*
+	pros::Motor front_right_drive(FRONT_RIGHT_DRIVETRAIN_MOTOR_NUM);
+	pros::Motor middle_right_drive(MIDDLE_RIGHT_DRIVETRAIN_MOTOR_NUM);
+	pros::Motor back_right_drive(BACK_RIGHT_DRIVETRAIN_MOTOR_NUM);
+*/	
+	pros::MotorGroup right_drive({FRONT_RIGHT_DRIVETRAIN_MOTOR_NUM, MIDDLE_RIGHT_DRIVETRAIN_MOTOR_NUM, BACK_RIGHT_DRIVETRAIN_MOTOR_NUM});
+	
+	pros::Motor toggle(TOGGLE_MOTOR_NUM);
+	pros::Motor claw(CLAW_MOTOR_NUM);
+/*
+	pros::Motor cascade_left(CASCADE_LEFT_MOTOR_NUM);
+	pros::Motor cascade_right(CASCADE_RIGHT_MOTOR_NUM);
+*/
+	pros::MotorGroup cascade({CASCADE_LEFT_MOTOR_NUM, CASCADE_RIGHT_MOTOR_NUM});
+
+lemlib::Drivetrain drivetrain(&left_drive,
+                              &right_drive,
+                              10,
+                              lemlib::Omniwheel::NEW_4,
+                              600,
+                              2
+);
 
 /**
  * A callback function for LLEMU's center button.
@@ -25,7 +74,7 @@ void on_center_button() {
 void initialize() {
 	pros::lcd::initialize();
 	pros::lcd::set_text(1, "Hello PROS User!");
-
+	pros::Imu imu(IMU_NUM);
 	pros::lcd::register_btn1_cb(on_center_button);
 }
 

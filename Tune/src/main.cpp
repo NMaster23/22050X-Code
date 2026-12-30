@@ -1,55 +1,70 @@
 #include "main.h"
 #include "lemlib/api.hpp"
+#include <cmath>
+#include <cstdio>
 
-const int MOTOR_LEFT_FRONT_PORT = 20;
-const int MOTOR_LEFT_BACK_PORT = -10;
-const int MOTOR_RIGHT_FRONT_PORT = -7;
-const int MOTOR_RIGHT_BACK_PORT = 9;
-const int MOTOR_CASCADE_LEFT_PORT = 1;
-const int MOTOR_CASCADE_RIGHT_PORT = -2;
-const double CASCADE_MAX_ROTATIONS = 10.0;
-const double MIN_DRIVE_SCALE = 0.25;
-const int MOTOR_INTAKE_PORT = 19;
+#define FRONT_LEFT_DRIVETRAIN_MOTOR_NUM 20
+#define MIDDLE_LEFT_DRIVETRAIN_MOTOR_NUM 18
+#define BACK_LEFT_DRIVETRAIN_MOTOR_NUM 19
 
-const int END_EFFECTOR_ROT_PORT = 18;
-const int END_EFFECTOR_ROT_SENSE_PORT = 13;
-const int END_EFFECTOR_PORT = 14;
+#define FRONT_RIGHT_DRIVETRAIN_MOTOR_NUM 11
+#define MIDDLE_RIGHT_DRIVETRAIN_MOTOR_NUM 13
+#define BACK_RIGHT_DRIVETRAIN_MOTOR_NUM 12
 
-const int IMU_PORT = 12;
+#define CASCADE_LEFT_MOTOR_NUM 17
+#define CASCADE_RIGHT_MOTOR_NUM 15
 
-const int ODOM_X_PORT = 3;
-const int ODOM_Y_PORT = 5;
+#define CLAW_MOTOR_NUM 3
+#define TOGGLE_MOTOR_NUM 1
 
-pros::Motor left_front(MOTOR_LEFT_FRONT_PORT);
-pros::Motor left_back(MOTOR_LEFT_BACK_PORT);
-pros::Motor right_front(MOTOR_RIGHT_FRONT_PORT);
-pros::Motor right_back(MOTOR_RIGHT_BACK_PORT);
+// Uncomment and assign smart port numbers once sensors are wired (negate rotation port if reversed).
+// Note: Ports 1, 3, 11, 12, 13, 15, 17, 18, 19, 20 are already used by motors above.
+// #define IMU_NUM 4
+// #define ODOM_X_NUM 5
+// #define ODOM_Y_NUM 6
 
-pros::Motor cascade_left(MOTOR_CASCADE_LEFT_PORT);
-pros::Motor cascade_right(MOTOR_CASCADE_RIGHT_PORT);
+constexpr float ODOM_WHEEL_DIAMETER = lemlib::Omniwheel::NEW_2;
+constexpr float ODOM_X_OFFSET = 0.0f; // Horizontal tracking wheel offset (in) -- measure on robot
+constexpr float ODOM_Y_OFFSET = 0.0f; // Vertical tracking wheel offset (in) -- measure on robot
 
-pros::Motor end_effector_rot(END_EFFECTOR_ROT_PORT);
-pros::Motor end_effector_rot_sense(END_EFFECTOR_ROT_SENSE_PORT);
-pros::Motor intake(MOTOR_INTAKE_PORT);
-pros::Motor end_effector(END_EFFECTOR_PORT);
+pros::MotorGroup left_drive({FRONT_LEFT_DRIVETRAIN_MOTOR_NUM, MIDDLE_LEFT_DRIVETRAIN_MOTOR_NUM, BACK_LEFT_DRIVETRAIN_MOTOR_NUM});
+pros::MotorGroup right_drive({FRONT_RIGHT_DRIVETRAIN_MOTOR_NUM, MIDDLE_RIGHT_DRIVETRAIN_MOTOR_NUM, BACK_RIGHT_DRIVETRAIN_MOTOR_NUM});
 
-pros::MotorGroup left_drive({MOTOR_LEFT_FRONT_PORT, MOTOR_LEFT_BACK_PORT});
-pros::MotorGroup right_drive({MOTOR_RIGHT_FRONT_PORT, MOTOR_RIGHT_BACK_PORT});
-pros::MotorGroup cascade({MOTOR_CASCADE_LEFT_PORT, MOTOR_CASCADE_RIGHT_PORT});
-pros::Imu imu(IMU_PORT);
+pros::Motor toggle(TOGGLE_MOTOR_NUM);
+pros::Motor claw(CLAW_MOTOR_NUM);
+pros::MotorGroup cascade({CASCADE_LEFT_MOTOR_NUM, CASCADE_RIGHT_MOTOR_NUM});
 
-pros::Rotation odom_x(ODOM_X_PORT);
-pros::Rotation odom_y(ODOM_Y_PORT);
+#ifdef IMU_NUM
+pros::Imu imu(IMU_NUM);
+pros::Imu* imu_ptr = &imu;
+#else
+pros::Imu* imu_ptr = nullptr;
+#endif
 
-lemlib::TrackingWheel horizontal_tracking(&odom_x, lemlib::Omniwheel::NEW_2, -5.75);
-lemlib::TrackingWheel vertical_tracking(&odom_y, lemlib::Omniwheel::NEW_2, -2.5);
+#ifdef ODOM_X_NUM
+pros::Rotation odom_x(ODOM_X_NUM);
+lemlib::TrackingWheel horizontal_tracking(&odom_x, ODOM_WHEEL_DIAMETER, ODOM_X_OFFSET);
+lemlib::TrackingWheel* horizontal_tracking_ptr = &horizontal_tracking;
+#else
+lemlib::TrackingWheel* horizontal_tracking_ptr = nullptr;
+#endif
 
-lemlib::OdomSensors sensors(&vertical_tracking,
-	nullptr,
-	&horizontal_tracking,
-	nullptr,
-	&imu
+#ifdef ODOM_Y_NUM
+pros::Rotation odom_y(ODOM_Y_NUM);
+lemlib::TrackingWheel vertical_tracking(&odom_y, ODOM_WHEEL_DIAMETER, ODOM_Y_OFFSET);
+lemlib::TrackingWheel* vertical_tracking_ptr = &vertical_tracking;
+#else
+lemlib::TrackingWheel* vertical_tracking_ptr = nullptr;
+#endif
+
+lemlib::OdomSensors sensors(
+    vertical_tracking_ptr,
+    nullptr,
+    horizontal_tracking_ptr,
+    nullptr,
+    imu_ptr
 );
+
 // done
 lemlib::ControllerSettings lateral_controller(9, // proportional gain (kP)
                                               0, // integral gain (kI)
@@ -74,11 +89,11 @@ lemlib::ControllerSettings angular_controller(2, // proportional gain (kP)
 );
 
 lemlib::Drivetrain drivetrain(&left_drive,
-							&right_drive,
-							10,
-							lemlib::Omniwheel::NEW_4,
-							600,
-							2
+                            &right_drive,
+                            10,
+                            lemlib::Omniwheel::NEW_4,
+                            600,
+                            2
 );
 
 lemlib::Chassis chassis(drivetrain, // drivetrain settings
@@ -87,21 +102,56 @@ lemlib::Chassis chassis(drivetrain, // drivetrain settings
                         sensors // odometry sensors
 );
 
+static const char* sensor_mode_label() {
+    const bool has_imu = (imu_ptr != nullptr);
+    const bool has_pod = (horizontal_tracking_ptr != nullptr) || (vertical_tracking_ptr != nullptr);
+    if (has_imu && has_pod) return "Sensors: IMU/Pods";
+    if (has_imu) return "Sensors: IMU + Drive";
+    if (has_pod) return "Sensors: Odom Pods";
+    return "Sensors: Drive Encoders";
+}
+
 void initialize() {
     pros::lcd::initialize(); // initialize brain screen
     chassis.calibrate(); // calibrate sensors
     // print position to brain screen
-    pros::Task screen_task([&]() {
+    static pros::Task screen_task([]() {
+        char buf[48];
         while (true) {
-            // print robot location to the brain screen
-            pros::lcd::print(0, "X: %f", chassis.getPose().x); // x
-            pros::lcd::print(1, "Y: %f", chassis.getPose().y); // y
-            pros::lcd::print(2, "Theta: %f", chassis.getPose().theta); // heading
+            const lemlib::Pose pose = chassis.getPose();
+            if (std::isfinite(pose.x)) {
+                std::snprintf(buf, sizeof(buf), "X: %.2f in", pose.x);
+            } else {
+                std::snprintf(buf, sizeof(buf), "X: ERR");
+            }
+            pros::lcd::set_text(0, buf);
+
+            if (std::isfinite(pose.y)) {
+                std::snprintf(buf, sizeof(buf), "Y: %.2f in", pose.y);
+            } else {
+                std::snprintf(buf, sizeof(buf), "Y: ERR");
+            }
+            pros::lcd::set_text(1, buf);
+
+            if (std::isfinite(pose.theta)) {
+                std::snprintf(buf, sizeof(buf), "Theta: %.2f deg", pose.theta);
+            } else {
+                std::snprintf(buf, sizeof(buf), "Theta: ERR");
+            }
+            pros::lcd::set_text(2, buf);
+
+            pros::lcd::set_text(3, sensor_mode_label());
             // delay to save resources
             pros::delay(20);
         }
     });
 }
+
+void disabled() {}
+
+void competition_initialize() {}
+
+void autonomous() {}
 
 void opcontrol() {
     // set position to x:0, y:0, heading:0
